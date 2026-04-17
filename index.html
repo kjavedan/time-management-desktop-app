@@ -1,0 +1,1609 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com; script-src 'self' 'unsafe-inline'">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@400;500;600;700&family=IBM+Plex+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <title>Streak</title>
+  <style>
+    :root {
+      --background: #ffffff;
+      --foreground: #1a1a1a;
+      --card: #ffffff;
+      --border: #e5e5e5;
+      --border-strong: #1a1a1a;
+      --muted: #f5f5f5;
+      --muted-foreground: #8a8a8a;
+      --primary: #1c1c1c;
+      --primary-foreground: #ffffff;
+      --destructive: #ea1330;
+      --ring: #c1c1c1;
+      --font-sans: "Chakra Petch", ui-sans-serif, system-ui, sans-serif;
+      --font-mono: "IBM Plex Mono", ui-monospace, monospace;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: var(--font-sans);
+      background: var(--background);
+      color: var(--foreground);
+      min-height: 100vh;
+      -webkit-app-region: drag;
+      user-select: none;
+      overflow-y: auto;
+      letter-spacing: 0.01em;
+    }
+
+    .view { display: none; flex-direction: column; align-items: center; padding: 48px 24px 24px; }
+    .view.active { display: flex; }
+
+    /* ── Home View ── */
+    .home-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 32px;
+      -webkit-app-region: no-drag;
+    }
+
+    .home-header h1 {
+      font-family: var(--font-mono);
+      font-size: 20px;
+      font-weight: 700;
+      letter-spacing: 4px;
+      text-transform: uppercase;
+      color: var(--foreground);
+    }
+
+    .btn-add {
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border-strong);
+      background: var(--background);
+      color: var(--foreground);
+      font-size: 20px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.12s ease;
+      -webkit-app-region: no-drag;
+      font-family: var(--font-sans);
+    }
+
+    .btn-add:hover {
+      background: var(--primary);
+      color: var(--primary-foreground);
+    }
+
+    .streak-list {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      max-width: 480px;
+      -webkit-app-region: no-drag;
+    }
+
+    .streak-card {
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      padding: 18px 22px 18px 22px;
+      padding-right: 48px;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      position: relative;
+    }
+
+    .streak-card:hover {
+      background: var(--muted);
+    }
+
+    .streak-card .card-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 12px;
+      gap: 20px;
+    }
+
+    .streak-card .goal-name {
+      font-size: 16px;
+      font-weight: 700;
+      color: var(--foreground);
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+    }
+
+    .streak-card .progress-text {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted-foreground);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .streak-card .progress-text span {
+      color: var(--foreground);
+      font-weight: 700;
+    }
+
+    .progress-bar-bg {
+      height: 4px;
+      background: var(--border);
+      overflow: hidden;
+    }
+
+    .progress-bar-fill {
+      height: 100%;
+      background: var(--primary);
+      transition: width 0.3s ease;
+    }
+
+    .btn-delete {
+      position: absolute;
+      top: 10px;
+      right: 10px;
+      width: 24px;
+      height: 24px;
+      border: none;
+      background: transparent;
+      color: var(--muted-foreground);
+      font-size: 13px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.12s ease;
+      z-index: 2;
+    }
+
+    .btn-delete:hover {
+      background: var(--destructive);
+      color: #ffffff;
+    }
+
+    .empty-state {
+      color: var(--muted-foreground);
+      font-size: 14px;
+      text-align: center;
+      margin-top: 60px;
+      line-height: 1.6;
+      font-family: var(--font-mono);
+    }
+
+    /* ── Create Form ── */
+    .create-form {
+      display: none;
+      flex-direction: column;
+      gap: 10px;
+      width: 100%;
+      max-width: 480px;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      padding: 20px;
+      margin-bottom: 14px;
+      -webkit-app-region: no-drag;
+    }
+    .create-form.active { display: flex; }
+
+    .styled-input {
+      background: var(--background);
+      border: 1px solid var(--border-strong);
+      padding: 10px 14px;
+      color: var(--foreground);
+      font-size: 14px;
+      font-family: var(--font-sans);
+      outline: none;
+      transition: all 0.12s ease;
+    }
+    .styled-input:focus { border-color: var(--foreground); box-shadow: 0 0 0 2px var(--ring); }
+    .styled-input::placeholder { color: var(--muted-foreground); }
+
+    .form-row { display: flex; gap: 8px; }
+    .form-row input { flex: 1; }
+
+    .btn-create {
+      padding: 10px 14px;
+      border: 1px solid var(--border-strong);
+      background: var(--primary);
+      color: var(--primary-foreground);
+      font-size: 13px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      font-family: var(--font-sans);
+    }
+    .btn-create:hover { background: var(--foreground); }
+
+    .btn-cancel {
+      padding: 10px;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      color: var(--foreground);
+      font-size: 12px;
+      font-weight: 600;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      cursor: pointer;
+      transition: all 0.12s ease;
+      font-family: var(--font-sans);
+    }
+    .btn-cancel:hover { background: var(--muted); }
+
+    /* ── Grid View ── */
+    .grid-header {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+      margin-bottom: 28px;
+      -webkit-app-region: no-drag;
+    }
+
+    .btn-back {
+      width: 36px;
+      height: 36px;
+      border: 1px solid var(--border-strong);
+      background: var(--background);
+      color: var(--foreground);
+      font-size: 16px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      transition: all 0.12s ease;
+      font-family: var(--font-sans);
+    }
+    .btn-back:hover { background: var(--primary); color: var(--primary-foreground); }
+
+    .grid-title {
+      font-size: 20px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      color: var(--foreground);
+    }
+
+    .grid { display: grid; gap: 8px; -webkit-app-region: no-drag; }
+
+    .box {
+      width: 62px;
+      height: 62px;
+      background: var(--background);
+      border: 1px solid var(--border-strong);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: all 0.12s ease;
+    }
+    .box:hover { background: var(--muted); }
+
+    .box .day {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted-foreground);
+      transition: color 0.12s ease;
+    }
+
+    .box.done {
+      background: var(--primary);
+      border-color: var(--primary);
+    }
+    .box.done .day { color: var(--primary-foreground); opacity: 0.6; }
+
+    .box .mark {
+      position: absolute;
+      font-size: 30px;
+      font-weight: 900;
+      color: var(--primary-foreground);
+      opacity: 0;
+      transform: scale(0.3);
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      pointer-events: none;
+      font-family: var(--font-sans);
+    }
+    .box.done .mark { opacity: 1; transform: scale(1); }
+
+    @keyframes pop { 0% { transform: scale(0.3); } 50% { transform: scale(1.3); } 100% { transform: scale(1); } }
+    .box.pop .mark { animation: pop 0.25s ease; }
+
+    .box .hours-badge {
+      position: absolute;
+      bottom: 3px;
+      left: 50%;
+      transform: translateX(-50%);
+      font-family: var(--font-mono);
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--muted-foreground);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+      white-space: nowrap;
+    }
+    .box.has-hours .hours-badge { opacity: 1; }
+    .box.done.has-hours .hours-badge { color: var(--primary-foreground); opacity: 0.8; }
+
+    .box .todo-dot {
+      position: absolute;
+      top: 4px;
+      right: 4px;
+      width: 5px;
+      height: 5px;
+      background: var(--destructive);
+      opacity: 0;
+      transition: opacity 0.2s ease;
+    }
+    .box.has-todos .todo-dot { opacity: 1; }
+
+    .counter {
+      margin-top: 22px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      color: var(--muted-foreground);
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+    }
+    .counter span { color: var(--foreground); font-weight: 700; }
+
+    .hint {
+      margin-top: 8px;
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--muted-foreground);
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+    }
+
+    /* ── Day View ── */
+    .todo-header-title { display: flex; flex-direction: column; }
+    .todo-day-label {
+      font-size: 20px; font-weight: 700; color: var(--foreground);
+      letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .todo-streak-label {
+      font-family: var(--font-mono);
+      font-size: 11px; color: var(--muted-foreground); font-weight: 500;
+      letter-spacing: 0.05em;
+    }
+
+    .day-tabs {
+      display: flex; gap: 0; width: 100%; max-width: 420px;
+      border: 1px solid var(--border-strong);
+      margin-bottom: 20px; -webkit-app-region: no-drag;
+    }
+
+    .day-tab {
+      flex: 1; padding: 10px; border: none;
+      background: var(--background); color: var(--muted-foreground);
+      font-size: 12px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+      cursor: pointer; transition: all 0.12s ease; font-family: var(--font-sans);
+      border-right: 1px solid var(--border-strong);
+    }
+    .day-tab:last-child { border-right: none; }
+    .day-tab:hover { background: var(--muted); color: var(--foreground); }
+    .day-tab.active { background: var(--primary); color: var(--primary-foreground); }
+
+    .tab-content { display: none; width: 100%; flex-direction: column; align-items: center; }
+    .tab-content.active { display: flex; }
+
+    .section-label {
+      font-family: var(--font-mono);
+      font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
+      color: var(--muted-foreground); margin-bottom: 10px; margin-top: 16px;
+    }
+
+    .day-section {
+      width: 100%; max-width: 420px; display: flex; flex-direction: column; align-items: center;
+      -webkit-app-region: no-drag;
+    }
+
+    .todo-add-row {
+      display: flex; gap: 0; width: 100%; max-width: 420px; margin-bottom: 16px;
+      -webkit-app-region: no-drag;
+    }
+    .todo-add-row input { flex: 1; border-right: none; }
+
+    .btn-todo-add {
+      padding: 10px 18px;
+      border: 1px solid var(--border-strong);
+      background: var(--primary);
+      color: var(--primary-foreground);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.08em; text-transform: uppercase;
+      cursor: pointer; transition: all 0.12s ease; white-space: nowrap;
+      font-family: var(--font-sans);
+    }
+    .btn-todo-add:hover { background: var(--foreground); }
+
+    .todo-list {
+      width: 100%; max-width: 420px; display: flex; flex-direction: column; gap: 6px;
+      -webkit-app-region: no-drag;
+    }
+
+    .todo-item {
+      display: flex; align-items: center; gap: 12px;
+      background: var(--card);
+      border: 1px solid var(--border-strong);
+      padding: 12px 14px;
+      transition: all 0.12s ease;
+      width: 100%;
+      cursor: pointer;
+    }
+    .todo-item:hover { background: var(--muted); }
+    .todo-item.dragging { opacity: 0.4; cursor: grabbing; }
+    .todo-item.drag-over-top { border-top: 2px solid var(--primary); margin-top: -1px; }
+    .todo-item.drag-over-bottom { border-bottom: 2px solid var(--primary); margin-bottom: -1px; }
+
+    .drag-handle {
+      color: var(--muted-foreground);
+      font-size: 12px;
+      font-family: var(--font-mono);
+      cursor: grab;
+      user-select: none;
+      padding: 0 2px;
+    }
+
+    .todo-check {
+      width: 18px; height: 18px;
+      border: 1px solid var(--border-strong);
+      background: transparent;
+      cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      font-size: 11px; font-weight: 900; color: transparent;
+      transition: all 0.12s ease;
+      flex-shrink: 0;
+      font-family: var(--font-sans);
+    }
+    .todo-check:hover { background: var(--muted); }
+    .todo-item.checked .todo-check {
+      background: var(--primary); border-color: var(--primary); color: var(--primary-foreground);
+    }
+
+    .todo-text {
+      flex: 1; font-size: 14px; color: var(--foreground); transition: all 0.12s ease;
+    }
+    .todo-item.checked .todo-text {
+      text-decoration: line-through; color: var(--muted-foreground);
+    }
+
+    .btn-todo-edit {
+      width: 22px; height: 22px; border: none; background: transparent;
+      color: var(--muted-foreground); font-size: 12px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.12s ease; flex-shrink: 0;
+    }
+    .btn-todo-edit:hover { background: var(--primary); color: var(--primary-foreground); }
+
+    .btn-todo-delete {
+      width: 22px; height: 22px; border: none; background: transparent;
+      color: var(--muted-foreground); font-size: 12px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.12s ease; flex-shrink: 0;
+    }
+    .btn-todo-delete:hover { background: var(--destructive); color: #ffffff; }
+
+    .todo-empty {
+      font-family: var(--font-mono);
+      color: var(--muted-foreground); font-size: 12px;
+      text-align: center; margin-top: 20px;
+      letter-spacing: 0.05em; text-transform: uppercase;
+    }
+
+    /* ── Timer ── */
+    .timer-section { width: 100%; max-width: 420px; -webkit-app-region: no-drag; }
+
+    .timer-setup-inline {
+      display: flex; flex-direction: column; align-items: center; gap: 16px;
+    }
+
+    .pomo-counter { display: flex; align-items: center; gap: 18px; }
+
+    .pomo-counter .pomo-num {
+      font-family: var(--font-mono);
+      font-size: 52px; font-weight: 700; color: var(--foreground);
+      width: 80px; text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .pomo-btn {
+      width: 44px; height: 44px;
+      border: 1px solid var(--border-strong);
+      background: var(--background);
+      color: var(--foreground);
+      font-size: 24px; font-weight: 700;
+      cursor: pointer; display: flex; align-items: center; justify-content: center;
+      transition: all 0.12s ease; font-family: var(--font-sans);
+    }
+    .pomo-btn:hover { background: var(--primary); color: var(--primary-foreground); }
+
+    .pomo-summary {
+      font-family: var(--font-mono);
+      font-size: 11px; color: var(--muted-foreground);
+      text-align: center; line-height: 1.6;
+      letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .pomo-summary span { color: var(--foreground); font-weight: 700; }
+
+    .btn-start-timer-inline {
+      width: 100%; padding: 12px;
+      border: 1px solid var(--border-strong);
+      background: var(--primary); color: var(--primary-foreground);
+      font-size: 13px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase;
+      cursor: pointer; transition: all 0.12s ease;
+      font-family: var(--font-sans);
+    }
+    .btn-start-timer-inline:hover { background: var(--foreground); }
+
+    /* Active timer */
+    .timer-active-inline {
+      display: none; flex-direction: column; align-items: center; gap: 16px;
+    }
+    .timer-active-inline.active { display: flex; }
+
+    .timer-ring-wrap { position: relative; width: 200px; height: 200px; }
+    .timer-ring-wrap svg { transform: rotate(-90deg); }
+    .timer-ring-bg { fill: none; stroke: var(--border); stroke-width: 2; }
+    .timer-ring-fg {
+      fill: none;
+      stroke: var(--foreground);
+      stroke-width: 2;
+      transition: stroke-dashoffset 0.3s linear, stroke 0.2s ease;
+    }
+    .timer-ring-fg.short-break { stroke: var(--muted-foreground); }
+    .timer-ring-fg.long-break { stroke: var(--destructive); }
+
+    .timer-display {
+      position: absolute; top: 50%; left: 50%;
+      transform: translate(-50%, -50%); text-align: center;
+    }
+    .timer-time {
+      font-family: var(--font-mono);
+      font-size: 42px; font-weight: 700; color: var(--foreground);
+      font-variant-numeric: tabular-nums; letter-spacing: 1px;
+    }
+
+    .timer-state-label {
+      font-family: var(--font-mono);
+      font-size: 10px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase;
+      margin-top: 4px; color: var(--muted-foreground);
+    }
+    .timer-state-label.focus { color: var(--foreground); }
+    .timer-state-label.long-break { color: var(--destructive); }
+
+    .timer-progress-info {
+      font-family: var(--font-mono);
+      font-size: 11px; color: var(--muted-foreground);
+      text-align: center; letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .timer-progress-info span { color: var(--foreground); font-weight: 700; }
+
+    .timer-controls { display: flex; gap: 0; border: 1px solid var(--border-strong); }
+    .timer-btn {
+      width: 44px; height: 44px;
+      border: none;
+      border-right: 1px solid var(--border-strong);
+      background: var(--background);
+      color: var(--foreground);
+      font-size: 14px; cursor: pointer;
+      display: flex; align-items: center; justify-content: center;
+      transition: all 0.12s ease; font-family: var(--font-sans);
+    }
+    .timer-btn:last-child { border-right: none; }
+    .timer-btn:hover { background: var(--primary); color: var(--primary-foreground); }
+    .timer-btn.stop:hover { background: var(--destructive); color: #ffffff; }
+
+    .timer-block-dots {
+      display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; max-width: 280px;
+    }
+    .block-dot {
+      width: 8px; height: 8px;
+      border: 1px solid var(--border-strong);
+      background: var(--background);
+      transition: background 0.2s ease;
+    }
+    .block-dot.done { background: var(--primary); }
+    .block-dot.current { background: var(--foreground); animation: pulse 1s ease-in-out infinite; }
+    @keyframes pulse { 0%, 100% { opacity: 1; } 50% { opacity: 0.5; } }
+
+    .timer-done-inline {
+      display: none; flex-direction: column; align-items: center; gap: 10px; padding: 10px 0;
+      width: 100%;
+    }
+    .timer-done-inline.active { display: flex; }
+    .timer-done-inline .done-msg {
+      font-size: 16px; font-weight: 700; color: var(--foreground);
+      letter-spacing: 0.1em; text-transform: uppercase;
+    }
+    .timer-done-inline .done-detail {
+      font-family: var(--font-mono);
+      font-size: 11px; color: var(--muted-foreground);
+      text-align: center; line-height: 1.6;
+      letter-spacing: 0.05em; text-transform: uppercase;
+    }
+    .timer-done-inline .done-detail span { color: var(--foreground); font-weight: 700; }
+
+    .hours-display {
+      font-family: var(--font-mono);
+      font-size: 11px; color: var(--muted-foreground);
+      text-align: center; padding: 8px 0 14px;
+      letter-spacing: 0.08em; text-transform: uppercase;
+    }
+    .hours-display span { color: var(--foreground); font-weight: 700; }
+
+    /* ── Idea Detail ── */
+    .idea-textarea {
+      width: 100%;
+      max-width: 520px;
+      flex: 1;
+      min-height: 320px;
+      resize: vertical;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      line-height: 1.7;
+      padding: 16px;
+      white-space: pre-wrap;
+      word-wrap: break-word;
+      -webkit-app-region: no-drag;
+      user-select: text;
+    }
+
+    /* Macos title bar area */
+    ::selection { background: var(--foreground); color: var(--background); }
+  </style>
+</head>
+<body>
+
+  <!-- Floating Ideas button (visible on every page) -->
+  <button class="btn-add" id="btnIdeas" title="Ideas"
+    style="position: fixed; top: 16px; right: 20px; z-index: 100; font-size: 18px;">&#128161;</button>
+
+  <!-- ── Home View ── -->
+  <div class="view active" id="homeView">
+    <div class="home-header">
+      <h1>Streak</h1>
+      <button class="btn-add" id="btnAdd" title="New streak">+</button>
+    </div>
+
+    <div class="create-form" id="createForm">
+      <input type="text" id="inputGoal" class="styled-input" placeholder="Goal — e.g. Exercise, Read" maxlength="40">
+      <div class="form-row">
+        <input type="number" id="inputDays" class="styled-input" placeholder="Days — 30, 45, 60" min="1" max="365">
+        <button class="btn-create" id="btnCreate">Create</button>
+      </div>
+      <button class="btn-cancel" id="btnCancelForm">Cancel</button>
+    </div>
+
+    <div class="streak-list" id="streakList"></div>
+    <div class="empty-state" id="emptyState">No streaks yet.<br>Tap + to start one.</div>
+  </div>
+
+  <!-- ── Grid View ── -->
+  <div class="view" id="gridView">
+    <div class="grid-header">
+      <button class="btn-back" id="btnBack" title="Back">&#8592;</button>
+      <div class="grid-title" id="gridTitle"></div>
+    </div>
+    <div class="grid" id="grid"></div>
+    <div class="counter" id="counter"></div>
+    <div class="hint">Click to open &middot; Double-click to mark done</div>
+  </div>
+
+  <!-- ── Day View ── -->
+  <div class="view" id="dayView">
+    <div class="grid-header">
+      <button class="btn-back" id="btnBackDay" title="Back to grid">&#8592;</button>
+      <div class="todo-header-title">
+        <div class="todo-day-label" id="dayLabel"></div>
+        <div class="todo-streak-label" id="dayStreakLabel"></div>
+      </div>
+    </div>
+
+    <div class="hours-display" id="hoursDisplay"></div>
+
+    <div class="day-tabs">
+      <button class="day-tab active" id="tabTimer">Timer</button>
+      <button class="day-tab" id="tabTodos">Todos</button>
+    </div>
+
+    <!-- Timer tab -->
+    <div class="tab-content active" id="tabTimerContent">
+      <div class="timer-section">
+        <div class="timer-setup-inline" id="tmSetup">
+          <div class="pomo-counter">
+            <button class="pomo-btn" id="btnPomoMinus">-</button>
+            <div class="pomo-num" id="pomoCount">4</div>
+            <button class="pomo-btn" id="btnPomoPlus">+</button>
+          </div>
+          <div class="pomo-summary" id="pomoSummary"></div>
+          <button class="btn-start-timer-inline" id="btnStartTm">Start</button>
+        </div>
+
+        <div class="timer-active-inline" id="tmActive">
+          <div class="timer-ring-wrap">
+            <svg width="200" height="200" viewBox="0 0 200 200">
+              <circle class="timer-ring-bg" cx="100" cy="100" r="90" />
+              <circle class="timer-ring-fg focus" id="tmRing" cx="100" cy="100" r="90" />
+            </svg>
+            <div class="timer-display">
+              <div class="timer-time" id="tmTime">25:00</div>
+              <div class="timer-state-label focus" id="tmStateLabel">Focus</div>
+            </div>
+          </div>
+          <div class="timer-progress-info" id="tmProgressInfo"></div>
+          <div class="timer-block-dots" id="tmDots"></div>
+          <div class="timer-controls">
+            <button class="timer-btn pause" id="btnPause" title="Pause">&#10074;&#10074;</button>
+            <button class="timer-btn skip" id="btnSkip" title="Skip">&#9193;</button>
+            <button class="timer-btn stop" id="btnStopTm" title="Stop">&#9632;</button>
+          </div>
+        </div>
+
+        <div class="timer-done-inline" id="tmDone">
+          <div class="done-msg">Session Complete</div>
+          <div class="done-detail" id="tmDoneDetail"></div>
+          <button class="btn-start-timer-inline" id="btnNewSession">Start Another</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Todos tab -->
+    <div class="tab-content" id="tabTodosContent">
+      <div class="day-section">
+        <div class="todo-add-row">
+          <input type="text" id="todoInput" class="styled-input" placeholder="Add a todo..." maxlength="100">
+          <button class="btn-todo-add" id="btnTodoAdd">Add</button>
+        </div>
+        <div class="todo-list" id="todoList"></div>
+        <div class="todo-empty" id="todoEmpty">No todos yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Ideas View ── -->
+  <div class="view" id="ideasView">
+    <div class="grid-header">
+      <button class="btn-back" id="btnBackIdeas" title="Back">&#8592;</button>
+      <div class="grid-title">Ideas</div>
+    </div>
+
+    <div class="day-tabs">
+      <button class="day-tab active" id="tabIdeasNew">New</button>
+      <button class="day-tab" id="tabIdeasDone">Done</button>
+    </div>
+
+    <div class="tab-content active" id="tabIdeasNewContent">
+      <div class="day-section">
+        <div class="todo-add-row">
+          <input type="text" id="ideaInput" class="styled-input" placeholder="Add an idea..." maxlength="200">
+          <button class="btn-todo-add" id="btnIdeaAdd">Add</button>
+        </div>
+        <div class="todo-list" id="ideasNewList"></div>
+        <div class="todo-empty" id="ideasNewEmpty">No ideas yet.</div>
+      </div>
+    </div>
+
+    <div class="tab-content" id="tabIdeasDoneContent">
+      <div class="day-section">
+        <div class="todo-list" id="ideasDoneList" style="margin-top:8px;"></div>
+        <div class="todo-empty" id="ideasDoneEmpty">No completed ideas yet.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- ── Idea Detail View ── -->
+  <div class="view" id="ideaDetailView">
+    <div class="grid-header">
+      <button class="btn-back" id="btnBackIdeaDetail" title="Back to ideas">&#8592;</button>
+      <div class="grid-title">Idea</div>
+    </div>
+    <input type="text" id="ideaDetailTitleInput" class="styled-input" placeholder="Idea title..." maxlength="200"
+      style="width:100%;max-width:520px;margin-bottom:12px;font-size:16px;font-weight:700;-webkit-app-region:no-drag;">
+    <textarea id="ideaDetailBody" class="styled-input idea-textarea" placeholder="Write notes, paste code, brainstorm..."></textarea>
+  </div>
+
+  <script>
+    // ═══════════════════════════════════
+    // ── Data & State
+    // ═══════════════════════════════════
+    let data = { streaks: [] };
+    let activeStreakId = null;
+    let activeDay = null;
+
+    const homeView = document.getElementById("homeView");
+    const gridView = document.getElementById("gridView");
+    const dayView = document.getElementById("dayView");
+    const streakList = document.getElementById("streakList");
+    const emptyState = document.getElementById("emptyState");
+    const createForm = document.getElementById("createForm");
+    const inputGoal = document.getElementById("inputGoal");
+    const inputDays = document.getElementById("inputDays");
+    const grid = document.getElementById("grid");
+    const counter = document.getElementById("counter");
+    const gridTitle = document.getElementById("gridTitle");
+    const todoInput = document.getElementById("todoInput");
+    const todoList = document.getElementById("todoList");
+    const todoEmpty = document.getElementById("todoEmpty");
+    const dayLabel = document.getElementById("dayLabel");
+    const dayStreakLabel = document.getElementById("dayStreakLabel");
+    const hoursDisplay = document.getElementById("hoursDisplay");
+
+    const ideasView = document.getElementById("ideasView");
+    const ideaDetailView = document.getElementById("ideaDetailView");
+    let activeIdeaId = null;
+
+    function hideAll() {
+      homeView.classList.remove("active");
+      gridView.classList.remove("active");
+      dayView.classList.remove("active");
+      ideasView.classList.remove("active");
+      ideaDetailView.classList.remove("active");
+      document.getElementById("btnIdeas").style.display = "flex";
+    }
+
+    let ideasReturnTo = null; // { view: "home" | "grid" | "day", streakId?, day? }
+
+    function showIdeas() {
+      // Remember where we came from
+      if (dayView.classList.contains("active")) {
+        ideasReturnTo = { view: "day", streakId: activeStreakId, day: activeDay };
+      } else if (gridView.classList.contains("active")) {
+        ideasReturnTo = { view: "grid", streakId: activeStreakId };
+      } else {
+        ideasReturnTo = { view: "home" };
+      }
+      hideAll();
+      ideasView.classList.add("active");
+      document.getElementById("btnIdeas").style.display = "none";
+      renderIdeas();
+    }
+
+    function returnFromIdeas() {
+      if (!ideasReturnTo || ideasReturnTo.view === "home") return showHome();
+      if (ideasReturnTo.view === "grid") return showGrid(ideasReturnTo.streakId);
+      if (ideasReturnTo.view === "day") {
+        activeStreakId = ideasReturnTo.streakId;
+        return showDay(ideasReturnTo.day);
+      }
+      showHome();
+    }
+
+    function showHome() {
+      activeStreakId = null; activeDay = null;
+      hideAll();
+      homeView.classList.add("active"); renderHome();
+    }
+
+    function showGrid(streakId) {
+      activeStreakId = streakId; activeDay = null;
+      hideAll();
+      gridView.classList.add("active"); renderGrid();
+    }
+
+    function showDay(day) {
+      activeDay = day;
+      hideAll();
+      dayView.classList.add("active"); renderDay();
+    }
+
+    function renderHome() {
+      streakList.innerHTML = "";
+      emptyState.style.display = data.streaks.length === 0 ? "block" : "none";
+
+      data.streaks.forEach((s) => {
+        const done = Object.values(s.completed).filter(Boolean).length;
+        const pct = Math.round((done / s.days) * 100);
+
+        const card = document.createElement("div");
+        card.className = "streak-card";
+        card.innerHTML = `
+          <div class="card-top">
+            <div class="goal-name">${escapeHtml(s.goal)}</div>
+            <div class="progress-text"><span>${done}</span>/${s.days}</div>
+          </div>
+          <div class="progress-bar-bg">
+            <div class="progress-bar-fill" style="width: ${pct}%"></div>
+          </div>
+          <button class="btn-delete" title="Delete streak">&#10005;</button>
+        `;
+        card.addEventListener("click", (e) => {
+          if (e.target.closest(".btn-delete")) return;
+          showGrid(s.id);
+        });
+        card.querySelector(".btn-delete").addEventListener("click", (e) => {
+          e.stopPropagation();
+          if (confirm(`Delete "${s.goal}"?`)) {
+            data.streaks = data.streaks.filter((x) => x.id !== s.id);
+            save(); renderHome();
+          }
+        });
+        streakList.appendChild(card);
+      });
+    }
+
+    function getStreak() { return data.streaks.find((s) => s.id === activeStreakId); }
+    function hasTodos(streak, day) { return streak.todos && streak.todos[day] && streak.todos[day].length > 0; }
+
+    function renderGrid() {
+      const streak = getStreak();
+      if (!streak) return showHome();
+      if (!streak.todos) streak.todos = {};
+      if (!streak.hours) streak.hours = {};
+
+      gridTitle.textContent = streak.goal;
+      const cols = streak.days <= 30 ? 6 : streak.days <= 50 ? 8 : 10;
+      grid.style.gridTemplateColumns = `repeat(${cols}, 62px)`;
+
+      grid.innerHTML = "";
+      for (let i = 1; i <= streak.days; i++) {
+        const dayHours = streak.hours[i] || 0;
+        const box = document.createElement("div");
+        box.className = "box"
+          + (streak.completed[i] ? " done" : "")
+          + (hasTodos(streak, i) ? " has-todos" : "")
+          + (dayHours > 0 ? " has-hours" : "");
+        box.innerHTML = `<span class="day">${i}</span><span class="mark">X</span><span class="hours-badge">${Math.round(dayHours * 10) / 10}h</span><span class="todo-dot"></span>`;
+        box.addEventListener("click", () => openDayDelayed(i));
+        box.addEventListener("dblclick", (e) => { e.preventDefault(); toggleDayImmediate(streak, i, box); });
+        grid.appendChild(box);
+      }
+      updateCounter(streak);
+    }
+
+    function updateCounter(streak) {
+      const done = Object.values(streak.completed).filter(Boolean).length;
+      counter.innerHTML = `<span>${done}</span> / ${streak.days} days`;
+    }
+
+    let clickTimer = null;
+    function openDayDelayed(day) {
+      if (clickTimer) clearTimeout(clickTimer);
+      clickTimer = setTimeout(() => { clickTimer = null; showDay(day); }, 220);
+    }
+    async function toggleDayImmediate(streak, day, box) {
+      if (clickTimer) { clearTimeout(clickTimer); clickTimer = null; }
+      streak.completed[day] = !streak.completed[day];
+      box.classList.toggle("done");
+      box.classList.remove("pop");
+      if (streak.completed[day]) { void box.offsetWidth; box.classList.add("pop"); }
+      updateCounter(streak);
+      await save();
+    }
+
+    // ── Day View ──
+    function renderDay() {
+      const streak = getStreak();
+      if (!streak) return showGrid(activeStreakId);
+
+      dayLabel.textContent = `Day ${activeDay}`;
+      dayStreakLabel.textContent = streak.goal;
+
+      if (!streak.todos) streak.todos = {};
+      if (!streak.hours) streak.hours = {};
+
+      const h = streak.hours[activeDay] || 0;
+      hoursDisplay.innerHTML = h > 0
+        ? `<span>${Math.round(h * 100) / 100}h</span> logged`
+        : `No hours logged`;
+
+      // If a timer is running for THIS day, show active timer UI
+      if (isTimerRunning() && timerIsFor(activeStreakId, activeDay)) {
+        tmSetup.style.display = "none";
+        tmDone.classList.remove("active");
+        tmActive.classList.add("active");
+        updateTimerUI();
+        renderDots();
+      } else {
+        tmSetup.style.display = "flex";
+        tmActive.classList.remove("active");
+        tmDone.classList.remove("active");
+        updatePomoSummary();
+      }
+
+      renderTodos();
+    }
+
+    function renderTodos() {
+      const streak = getStreak();
+      if (!streak.todos) streak.todos = {};
+      const items = streak.todos[activeDay] || [];
+      todoEmpty.style.display = items.length === 0 ? "block" : "none";
+      todoList.innerHTML = "";
+
+      items.forEach((item, idx) => {
+        const el = document.createElement("div");
+        el.className = "todo-item" + (item.done ? " checked" : "");
+        el.draggable = true;
+        el.dataset.idx = idx;
+        el.innerHTML = `
+          <span class="drag-handle" title="Drag to reorder">::</span>
+          <button class="todo-check">${item.done ? "&#10003;" : ""}</button>
+          <span class="todo-text">${escapeHtml(item.text)}</span>
+          <button class="btn-todo-delete" title="Delete">&#10005;</button>
+        `;
+        el.querySelector(".todo-check").addEventListener("click", async (e) => {
+          e.stopPropagation();
+          item.done = !item.done;
+          await save(); renderTodos();
+        });
+        el.querySelector(".btn-todo-delete").addEventListener("click", async (e) => {
+          e.stopPropagation();
+          streak.todos[activeDay] = streak.todos[activeDay].filter((t) => t.id !== item.id);
+          if (streak.todos[activeDay].length === 0) delete streak.todos[activeDay];
+          await save(); renderTodos();
+        });
+
+        // ── Drag & drop ──
+        el.addEventListener("dragstart", (e) => {
+          el.classList.add("dragging");
+          e.dataTransfer.effectAllowed = "move";
+          e.dataTransfer.setData("text/plain", idx.toString());
+        });
+        el.addEventListener("dragend", () => {
+          el.classList.remove("dragging");
+          document.querySelectorAll(".todo-item").forEach((x) => {
+            x.classList.remove("drag-over-top", "drag-over-bottom");
+          });
+        });
+        el.addEventListener("dragover", (e) => {
+          e.preventDefault();
+          e.dataTransfer.dropEffect = "move";
+          const rect = el.getBoundingClientRect();
+          const midpoint = rect.top + rect.height / 2;
+          el.classList.remove("drag-over-top", "drag-over-bottom");
+          if (e.clientY < midpoint) el.classList.add("drag-over-top");
+          else el.classList.add("drag-over-bottom");
+        });
+        el.addEventListener("dragleave", () => {
+          el.classList.remove("drag-over-top", "drag-over-bottom");
+        });
+        el.addEventListener("drop", async (e) => {
+          e.preventDefault();
+          const fromIdx = parseInt(e.dataTransfer.getData("text/plain"), 10);
+          const toIdx = parseInt(el.dataset.idx, 10);
+          if (isNaN(fromIdx) || fromIdx === toIdx) return;
+
+          const rect = el.getBoundingClientRect();
+          const midpoint = rect.top + rect.height / 2;
+          const insertAfter = e.clientY >= midpoint;
+
+          const list = streak.todos[activeDay];
+          const [moved] = list.splice(fromIdx, 1);
+          let target = toIdx;
+          if (fromIdx < toIdx) target--;
+          if (insertAfter) target++;
+          list.splice(Math.max(0, Math.min(list.length, target)), 0, moved);
+
+          await save(); renderTodos();
+        });
+
+        todoList.appendChild(el);
+      });
+    }
+
+    async function addTodo() {
+      const text = todoInput.value.trim();
+      if (!text) return todoInput.focus();
+      const streak = getStreak();
+      if (!streak.todos) streak.todos = {};
+      if (!streak.todos[activeDay]) streak.todos[activeDay] = [];
+      streak.todos[activeDay].push({ id: Date.now().toString(), text, done: false });
+      todoInput.value = "";
+      await save(); renderTodos();
+      todoInput.focus();
+    }
+
+    document.getElementById("btnTodoAdd").addEventListener("click", addTodo);
+    todoInput.addEventListener("keydown", (e) => { if (e.key === "Enter") addTodo(); });
+
+    // ── Tabs ──
+    const tabTimer = document.getElementById("tabTimer");
+    const tabTodos = document.getElementById("tabTodos");
+    const tabTimerContent = document.getElementById("tabTimerContent");
+    const tabTodosContent = document.getElementById("tabTodosContent");
+
+    tabTimer.addEventListener("click", () => {
+      tabTimer.classList.add("active"); tabTodos.classList.remove("active");
+      tabTimerContent.classList.add("active"); tabTodosContent.classList.remove("active");
+    });
+    tabTodos.addEventListener("click", () => {
+      tabTodos.classList.add("active"); tabTimer.classList.remove("active");
+      tabTodosContent.classList.add("active"); tabTimerContent.classList.remove("active");
+    });
+
+    document.getElementById("btnBackDay").addEventListener("click", () => {
+      showGrid(activeStreakId);
+    });
+
+    // ── Create Form ──
+    document.getElementById("btnAdd").addEventListener("click", () => {
+      createForm.classList.toggle("active");
+      if (createForm.classList.contains("active")) inputGoal.focus();
+    });
+    document.getElementById("btnCancelForm").addEventListener("click", () => {
+      createForm.classList.remove("active"); inputGoal.value = ""; inputDays.value = "";
+    });
+    document.getElementById("btnCreate").addEventListener("click", createStreak);
+    inputDays.addEventListener("keydown", (e) => { if (e.key === "Enter") createStreak(); });
+    inputGoal.addEventListener("keydown", (e) => { if (e.key === "Enter") inputDays.focus(); });
+
+    async function createStreak() {
+      const goal = inputGoal.value.trim();
+      const days = parseInt(inputDays.value, 10);
+      if (!goal) return inputGoal.focus();
+      if (!days || days < 1 || days > 365) return inputDays.focus();
+      data.streaks.push({ id: Date.now().toString(), goal, days, completed: {}, todos: {}, hours: {} });
+      inputGoal.value = ""; inputDays.value = "";
+      createForm.classList.remove("active");
+      await save(); renderHome();
+    }
+
+    document.getElementById("btnBack").addEventListener("click", showHome);
+
+    // ═══════════════════════════════════
+    // ── Ideas
+    // ═══════════════════════════════════
+    const ideaInput = document.getElementById("ideaInput");
+    const ideasNewList = document.getElementById("ideasNewList");
+    const ideasDoneList = document.getElementById("ideasDoneList");
+    const ideasNewEmpty = document.getElementById("ideasNewEmpty");
+    const ideasDoneEmpty = document.getElementById("ideasDoneEmpty");
+    const tabIdeasNew = document.getElementById("tabIdeasNew");
+    const tabIdeasDone = document.getElementById("tabIdeasDone");
+    const tabIdeasNewContent = document.getElementById("tabIdeasNewContent");
+    const tabIdeasDoneContent = document.getElementById("tabIdeasDoneContent");
+
+    document.getElementById("btnIdeas").addEventListener("click", showIdeas);
+    document.getElementById("btnBackIdeas").addEventListener("click", returnFromIdeas);
+
+    tabIdeasNew.addEventListener("click", () => {
+      tabIdeasNew.classList.add("active"); tabIdeasDone.classList.remove("active");
+      tabIdeasNewContent.classList.add("active"); tabIdeasDoneContent.classList.remove("active");
+    });
+    tabIdeasDone.addEventListener("click", () => {
+      tabIdeasDone.classList.add("active"); tabIdeasNew.classList.remove("active");
+      tabIdeasDoneContent.classList.add("active"); tabIdeasNewContent.classList.remove("active");
+    });
+
+    function renderIdeas() {
+      if (!data.ideas) data.ideas = [];
+      const newIdeas = data.ideas.filter((i) => !i.done);
+      const doneIdeas = data.ideas.filter((i) => i.done);
+
+      renderIdeaList(newIdeas, ideasNewList, ideasNewEmpty, false);
+      renderIdeaList(doneIdeas, ideasDoneList, ideasDoneEmpty, true);
+    }
+
+    function renderIdeaList(items, listEl, emptyEl, isDone) {
+      emptyEl.style.display = items.length === 0 ? "block" : "none";
+      listEl.innerHTML = "";
+
+      items.forEach((item, idx) => {
+        const el = document.createElement("div");
+        el.className = "todo-item" + (item.done ? " checked" : "");
+        el.dataset.id = item.id;
+        el.innerHTML = `
+          ${!isDone ? '<span class="drag-handle" title="Drag to reorder">::</span>' : ''}
+          <button class="todo-check">${item.done ? "&#10003;" : ""}</button>
+          <span class="todo-text">${escapeHtml(item.text)}</span>
+          <button class="btn-todo-edit" title="Edit title">&#9998;</button>
+          <button class="btn-todo-delete" title="Delete">&#10005;</button>
+        `;
+
+        // Click row to open detail (unless clicking a button/handle)
+        el.addEventListener("click", (e) => {
+          if (e.target.closest(".todo-check") || e.target.closest(".btn-todo-delete") || e.target.closest(".btn-todo-edit") || e.target.closest(".drag-handle")) return;
+          showIdeaDetail(item.id);
+        });
+
+        // Toggle done
+        el.querySelector(".todo-check").addEventListener("click", async (e) => {
+          e.stopPropagation();
+          item.done = !item.done;
+          await save(); renderIdeas();
+        });
+
+        // Edit title via pen button
+        el.querySelector(".btn-todo-edit").addEventListener("click", (e) => {
+          e.stopPropagation();
+          const textEl = el.querySelector(".todo-text");
+          editIdea(item, textEl);
+        });
+
+        // Delete
+        el.querySelector(".btn-todo-delete").addEventListener("click", async (e) => {
+          e.stopPropagation();
+          if (confirm(`Delete this idea?`)) {
+            data.ideas = data.ideas.filter((x) => x.id !== item.id);
+            await save(); renderIdeas();
+          }
+        });
+
+        // Drag & drop (only on New list, only from handle)
+        if (!isDone) {
+          const handle = el.querySelector(".drag-handle");
+          handle.addEventListener("mousedown", () => { el.draggable = true; });
+          el.addEventListener("dragend", () => { el.draggable = false; });
+          el.addEventListener("dragstart", (e) => {
+            el.classList.add("dragging");
+            e.dataTransfer.effectAllowed = "move";
+            e.dataTransfer.setData("text/plain", item.id);
+          });
+          el.addEventListener("dragend", () => {
+            el.classList.remove("dragging");
+            document.querySelectorAll("#ideasNewList .todo-item").forEach((x) => {
+              x.classList.remove("drag-over-top", "drag-over-bottom");
+            });
+          });
+          el.addEventListener("dragover", (e) => {
+            e.preventDefault();
+            e.dataTransfer.dropEffect = "move";
+            const rect = el.getBoundingClientRect();
+            const midpoint = rect.top + rect.height / 2;
+            el.classList.remove("drag-over-top", "drag-over-bottom");
+            if (e.clientY < midpoint) el.classList.add("drag-over-top");
+            else el.classList.add("drag-over-bottom");
+          });
+          el.addEventListener("dragleave", () => {
+            el.classList.remove("drag-over-top", "drag-over-bottom");
+          });
+          el.addEventListener("drop", async (e) => {
+            e.preventDefault();
+            const fromId = e.dataTransfer.getData("text/plain");
+            const toId = el.dataset.id;
+            if (!fromId || fromId === toId) return;
+
+            const rect = el.getBoundingClientRect();
+            const midpoint = rect.top + rect.height / 2;
+            const insertAfter = e.clientY >= midpoint;
+
+            const fromIdx = data.ideas.findIndex((x) => x.id === fromId);
+            const toIdx = data.ideas.findIndex((x) => x.id === toId);
+            if (fromIdx < 0 || toIdx < 0) return;
+
+            const [moved] = data.ideas.splice(fromIdx, 1);
+            let target = data.ideas.findIndex((x) => x.id === toId);
+            if (insertAfter) target++;
+            data.ideas.splice(Math.max(0, Math.min(data.ideas.length, target)), 0, moved);
+
+            await save(); renderIdeas();
+          });
+        }
+
+        listEl.appendChild(el);
+      });
+    }
+
+    function editIdea(item, textEl) {
+      const input = document.createElement("input");
+      input.type = "text";
+      input.className = "styled-input";
+      input.value = item.text;
+      input.maxLength = 200;
+      input.style.flex = "1";
+      input.style.padding = "6px 10px";
+      input.style.fontSize = "14px";
+      textEl.replaceWith(input);
+      input.focus();
+      input.select();
+
+      let finished = false;
+      const finish = async (commit) => {
+        if (finished) return;
+        finished = true;
+        if (commit) {
+          const newText = input.value.trim();
+          if (newText && newText !== item.text) {
+            item.text = newText;
+            await save();
+          }
+        }
+        renderIdeas();
+      };
+
+      input.addEventListener("blur", () => finish(true));
+      input.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") { e.preventDefault(); finish(true); }
+        if (e.key === "Escape") { e.preventDefault(); finish(false); }
+      });
+    }
+
+    async function addIdea() {
+      const text = ideaInput.value.trim();
+      if (!text) return ideaInput.focus();
+      if (!data.ideas) data.ideas = [];
+      data.ideas.push({ id: Date.now().toString(), text, done: false, createdAt: Date.now() });
+      ideaInput.value = "";
+      await save(); renderIdeas();
+      ideaInput.focus();
+    }
+
+    document.getElementById("btnIdeaAdd").addEventListener("click", addIdea);
+    ideaInput.addEventListener("keydown", (e) => { if (e.key === "Enter") addIdea(); });
+
+    // ── Idea Detail ──
+    const ideaDetailTitleInput = document.getElementById("ideaDetailTitleInput");
+    const ideaDetailBody = document.getElementById("ideaDetailBody");
+    let ideaDetailSaveTimer = null;
+
+    function showIdeaDetail(ideaId) {
+      activeIdeaId = ideaId;
+      const idea = data.ideas.find((x) => x.id === ideaId);
+      if (!idea) return;
+
+      hideAll();
+      ideaDetailView.classList.add("active");
+      document.getElementById("btnIdeas").style.display = "none";
+
+      ideaDetailTitleInput.value = idea.text;
+      ideaDetailBody.value = idea.body || "";
+    }
+
+    // Auto-save title + body on typing (debounced)
+    function scheduleDetailSave() {
+      if (ideaDetailSaveTimer) clearTimeout(ideaDetailSaveTimer);
+      ideaDetailSaveTimer = setTimeout(async () => {
+        const idea = data.ideas.find((x) => x.id === activeIdeaId);
+        if (idea) {
+          const newTitle = ideaDetailTitleInput.value.trim();
+          if (newTitle) idea.text = newTitle;
+          idea.body = ideaDetailBody.value;
+          await save();
+        }
+      }, 500);
+    }
+
+    ideaDetailTitleInput.addEventListener("input", scheduleDetailSave);
+    ideaDetailBody.addEventListener("input", scheduleDetailSave);
+
+    document.getElementById("btnBackIdeaDetail").addEventListener("click", () => {
+      const idea = data.ideas.find((x) => x.id === activeIdeaId);
+      if (idea) {
+        const newTitle = ideaDetailTitleInput.value.trim();
+        if (newTitle) idea.text = newTitle;
+        idea.body = ideaDetailBody.value;
+        save();
+      }
+      activeIdeaId = null;
+      showIdeas();
+    });
+
+    async function save() { await window.streakAPI.save(data); }
+
+    function escapeHtml(str) {
+      const d = document.createElement("div");
+      d.textContent = str;
+      return d.innerHTML;
+    }
+
+    // ═══════════════════════════════════
+    // ── Pomodoro Timer
+    // ═══════════════════════════════════
+    const tmSetup = document.getElementById("tmSetup");
+    const tmActive = document.getElementById("tmActive");
+    const tmDone = document.getElementById("tmDone");
+    const tmRing = document.getElementById("tmRing");
+    const tmTime = document.getElementById("tmTime");
+    const tmStateLabel = document.getElementById("tmStateLabel");
+    const tmProgressInfo = document.getElementById("tmProgressInfo");
+    const tmDots = document.getElementById("tmDots");
+    const pomoCountEl = document.getElementById("pomoCount");
+    const pomoSummary = document.getElementById("pomoSummary");
+
+    const CIRCUMFERENCE = 2 * Math.PI * 90;
+    tmRing.style.strokeDasharray = CIRCUMFERENCE;
+    tmRing.style.strokeDashoffset = 0;
+
+    const POMO_DUR = 25;
+    const SHORT_BREAK = 5;
+    const LONG_BREAK = 15;
+    let pomoCountVal = 4;
+
+    let tm = {
+      interval: null,
+      paused: false,
+      state: "setup",
+      secondsLeft: 0,
+      totalSeconds: 0,
+      totalPomos: 0,
+      pomoDur: POMO_DUR,
+      shortBreak: SHORT_BREAK,
+      longBreak: LONG_BREAK,
+      pomosCompleted: 0,
+      phaseEndsAt: 0,
+      pauseStartedAt: 0,
+      forStreakId: null,
+      forDay: null,
+    };
+
+    function isTimerRunning() { return tm.interval !== null && tm.state !== "setup" && tm.state !== "done"; }
+    function timerIsFor(streakId, day) { return tm.forStreakId === streakId && tm.forDay === day; }
+
+    function updatePomoSummary() {
+      const focusMin = pomoCountVal * POMO_DUR;
+      const h = Math.floor(focusMin / 60);
+      const m = focusMin % 60;
+      const timeStr = h > 0 ? `<span>${h}h${m > 0 ? ` ${m}m` : ""}</span>` : `<span>${m}m</span>`;
+      const longBreaks = Math.floor((pomoCountVal - 1) / 4);
+      const shortBreaks = Math.max(0, pomoCountVal - 1 - longBreaks);
+      pomoSummary.innerHTML = `${timeStr} focus &middot; ${POMO_DUR}m sessions<br>${shortBreaks} short &middot; ${longBreaks} long breaks`;
+    }
+
+    document.getElementById("btnPomoPlus").addEventListener("click", () => {
+      if (pomoCountVal < 20) { pomoCountVal++; pomoCountEl.textContent = pomoCountVal; updatePomoSummary(); }
+    });
+    document.getElementById("btnPomoMinus").addEventListener("click", () => {
+      if (pomoCountVal > 1) { pomoCountVal--; pomoCountEl.textContent = pomoCountVal; updatePomoSummary(); }
+    });
+
+    document.getElementById("btnStartTm").addEventListener("click", () => {
+      tm.totalPomos = pomoCountVal;
+      tm.pomoDur = POMO_DUR;
+      tm.shortBreak = SHORT_BREAK;
+      tm.longBreak = LONG_BREAK;
+      tm.pomosCompleted = 0;
+      tm.paused = false;
+      tm.forStreakId = activeStreakId;
+      tm.forDay = activeDay;
+
+      tmSetup.style.display = "none";
+      tmDone.classList.remove("active");
+      tmActive.classList.add("active");
+
+      startPhase("focus");
+    });
+
+    function startPhase(state) {
+      tm.state = state;
+      if (state === "focus") tm.totalSeconds = tm.pomoDur * 60;
+      else if (state === "shortBreak") tm.totalSeconds = tm.shortBreak * 60;
+      else if (state === "longBreak") tm.totalSeconds = tm.longBreak * 60;
+
+      tm.secondsLeft = tm.totalSeconds;
+      tm.paused = false;
+      tm.phaseEndsAt = Date.now() + tm.totalSeconds * 1000;
+
+      updateTimerUI();
+      renderDots();
+
+      if (tm.interval) clearInterval(tm.interval);
+      tm.interval = setInterval(tick, 250);
+
+      document.getElementById("btnPause").innerHTML = "&#10074;&#10074;";
+    }
+
+    function tick() {
+      if (tm.paused) return;
+      const remainingMs = tm.phaseEndsAt - Date.now();
+      tm.secondsLeft = Math.max(0, Math.ceil(remainingMs / 1000));
+      updateTimerUI();
+      if (remainingMs <= 0) {
+        clearInterval(tm.interval);
+        tm.interval = null;
+        onPhaseEnd();
+      }
+    }
+
+    function onPhaseEnd() {
+      if (tm.state === "focus") {
+        tm.pomosCompleted++;
+        window.streakAPI.notify("Pomodoro Complete", `Finished pomodoro ${tm.pomosCompleted} of ${tm.totalPomos}`);
+        autoLogHours(tm.pomoDur / 60);
+
+        if (tm.pomosCompleted >= tm.totalPomos) { finishSession(); return; }
+        if (tm.pomosCompleted % 4 === 0) startPhase("longBreak");
+        else startPhase("shortBreak");
+      } else if (tm.state === "shortBreak") {
+        window.streakAPI.notify("Break Over", "Time to focus!");
+        startPhase("focus");
+      } else if (tm.state === "longBreak") {
+        window.streakAPI.notify("Long Break Over", "Time to focus!");
+        startPhase("focus");
+      }
+    }
+
+    async function autoLogHours(hours) {
+      const streak = data.streaks.find((s) => s.id === tm.forStreakId);
+      if (!streak || !tm.forDay) return;
+      if (!streak.hours) streak.hours = {};
+      streak.hours[tm.forDay] = (streak.hours[tm.forDay] || 0) + hours;
+      await save();
+      // If we're viewing the same day, update the display
+      if (activeStreakId === tm.forStreakId && activeDay === tm.forDay) {
+        const h = streak.hours[tm.forDay];
+        hoursDisplay.innerHTML = `<span>${Math.round(h * 100) / 100}h</span> logged`;
+      }
+    }
+
+    function updateTimerUI() {
+      const m = Math.floor(tm.secondsLeft / 60);
+      const s = tm.secondsLeft % 60;
+      tmTime.textContent = `${String(m).padStart(2, "0")}:${String(s).padStart(2, "0")}`;
+
+      const pct = tm.totalSeconds > 0 ? tm.secondsLeft / tm.totalSeconds : 0;
+      tmRing.style.strokeDashoffset = CIRCUMFERENCE * (1 - pct);
+
+      const cls = tm.state === "focus" ? "focus" : tm.state === "shortBreak" ? "short-break" : "long-break";
+      tmRing.className.baseVal = `timer-ring-fg ${cls}`;
+      tmStateLabel.className = `timer-state-label ${cls}`;
+      tmStateLabel.textContent = tm.state === "focus" ? "Focus" : tm.state === "shortBreak" ? "Short Break" : "Long Break";
+
+      const currentPomo = tm.pomosCompleted + (tm.state === "focus" ? 1 : 0);
+      tmProgressInfo.innerHTML = `<span>${Math.min(currentPomo, tm.totalPomos)}</span> / <span>${tm.totalPomos}</span>`;
+    }
+
+    function renderDots() {
+      tmDots.innerHTML = "";
+      for (let i = 0; i < tm.totalPomos; i++) {
+        const dot = document.createElement("div");
+        dot.className = "block-dot";
+        if (i < tm.pomosCompleted) dot.classList.add("done");
+        else if (i === tm.pomosCompleted && tm.state === "focus") dot.classList.add("current");
+        tmDots.appendChild(dot);
+      }
+    }
+
+    function finishSession() {
+      tm.state = "done";
+      tmActive.classList.remove("active");
+      tmDone.classList.add("active");
+      const totalFocusMin = tm.pomosCompleted * tm.pomoDur;
+      const totalH = Math.round((totalFocusMin / 60) * 100) / 100;
+      document.getElementById("tmDoneDetail").innerHTML =
+        `<span>${tm.pomosCompleted}</span> pomodoros &middot; <span>${totalFocusMin}</span>min (<span>${totalH}h</span>)<br>Logged to Day ${activeDay}`;
+      window.streakAPI.notify("Session Complete!", `${tm.pomosCompleted} pomodoros — ${totalFocusMin} min focus`);
+    }
+
+    function stopTimer() {
+      if (tm.interval) { clearInterval(tm.interval); tm.interval = null; }
+      tm.state = "setup";
+      tm.paused = false;
+      tm.forStreakId = null;
+      tm.forDay = null;
+    }
+
+    document.getElementById("btnPause").addEventListener("click", () => {
+      if (!tm.paused) { tm.paused = true; tm.pauseStartedAt = Date.now(); }
+      else { tm.phaseEndsAt += Date.now() - tm.pauseStartedAt; tm.paused = false; }
+      document.getElementById("btnPause").innerHTML = tm.paused ? "&#9654;" : "&#10074;&#10074;";
+    });
+    document.getElementById("btnSkip").addEventListener("click", () => {
+      if (tm.interval) { clearInterval(tm.interval); tm.interval = null; }
+      onPhaseEnd();
+    });
+    document.getElementById("btnStopTm").addEventListener("click", () => {
+      if (confirm("Stop the timer?")) {
+        stopTimer();
+        tmActive.classList.remove("active");
+        tmSetup.style.display = "flex";
+      }
+    });
+    document.getElementById("btnNewSession").addEventListener("click", () => {
+      tmDone.classList.remove("active");
+      tmSetup.style.display = "flex";
+    });
+
+    // ═══════════════════════════════════
+    // ── Init
+    // ═══════════════════════════════════
+    (async () => {
+      data = await window.streakAPI.load();
+      if (!data.streaks) data.streaks = [];
+      if (!data.ideas) data.ideas = [];
+      data.streaks.forEach((s) => {
+        if (!s.todos) s.todos = {};
+        if (!s.hours) s.hours = {};
+      });
+      renderHome();
+    })();
+  </script>
+</body>
+</html>
